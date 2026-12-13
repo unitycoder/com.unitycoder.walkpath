@@ -1,5 +1,7 @@
 # Walk Path for Unity
 
+<img width="1260" height="384" alt="image" src="https://github.com/user-attachments/assets/9752505f-993b-450d-ada9-99e04c3b1480" />
+
 Simple waypoint-based movement for characters, animals, cameras and other GameObjects in Unity. Create walking paths by clicking directly in the Scene view, automatically follow uneven terrain and control movement through Timeline without manually editing splines or animation keyframes.
 
 Designed for cinematic trailers, cutscenes, background characters and scripted movement.
