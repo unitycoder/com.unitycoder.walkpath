@@ -1,0 +1,6 @@
+{
+  "name": "UnityCoder.WalkPath",
+  "rootNamespace": "UnityCoder.WalkPath",
+  "references": ["Unity.Timeline"],
+  "autoReferenced": true
+}

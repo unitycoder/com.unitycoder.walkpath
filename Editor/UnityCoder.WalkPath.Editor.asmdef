@@ -1,0 +1,7 @@
+{
+  "name": "UnityCoder.WalkPath.Editor",
+  "rootNamespace": "UnityCoder.WalkPath.Editor",
+  "references": ["UnityCoder.WalkPath", "Unity.Timeline"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}
