@@ -70,7 +70,7 @@ Keep the path GameObject separate from the moving character. Multiple followers 
 | Finish placement | Escape |
 | Edit coordinates | Expand Waypoint coordinates in the Inspector |
 
-Choose **Smooth** for automatically generated curves or **Straight** for linear segments. Adjust Corner Smoothness to control the curve shape and enable Closed to connect the last waypoint back to the first.
+Choose **Smooth** for automatically generated curves or **Straight** for linear segments. Adjust Corner Smoothness to control the curve shape and enable **Close Path** to connect the last waypoint back to the first.
 
 The Inspector displays the approximate path length in meters. Waypoints are stored in local space, so moving the path GameObject moves the entire path.
 
@@ -86,7 +86,11 @@ Placement uses physics colliders. If placement on colliders is disabled or no co
 
 Speed is distance-based rather than dependent on waypoint spacing. Negative speeds support reverse movement. Stop, Loop and Ping Pong determine what happens at the path ends.
 
-For continuous looping without a jump between endpoints, enable Closed on the path.
+### Continuous loops
+
+In the follower inspector, choose Constant Speed and click **Enable Continuous Loop**. This enables **Close Path** on the assigned path and selects **Loop** under **At Path End**. The closing segment is included in the path length; there is no need to duplicate the first waypoint. Use at least three waypoints for a circuit.
+
+You can also configure these settings independently. Loop on an open path jumps back to the start; Close Path with Stop travels one circuit and stops. A shared path's Close Path setting affects all its followers.
 
 ## Timeline Integration
 
@@ -103,9 +107,12 @@ For continuous looping without a jump between endpoints, enable Closed on the pa
 
 | Mode | Description |
 | --- | --- |
-| From To | Move between two normalized positions, with optional easing. |
+| From To | Move between two normalized positions, with optional easing and additional laps on closed paths. |
 | Constant Speed | Move from a starting position at a specified speed and unit. |
 | Hold | Stay at a fixed path position for the duration of the clip. |
+
+For multiple laps in one Timeline clip, enable **Close Path** on the assigned path. Choose **From To**, set Start Position and End Position both to `0`, and set **Additional Laps** to the desired lap count. Alternatively, choose **Constant Speed** with **At Path End = Loop**; the character repeats the path until the clip ends. Additional Laps is ignored on open paths.
+
 
 For example, a 30-meter path takes 10 seconds at 3 m/s, or 21.6 seconds at 5 km/h.
 

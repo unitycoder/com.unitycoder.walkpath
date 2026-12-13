@@ -20,13 +20,43 @@ namespace UnityCoder.WalkPath.Editor
                 if (GUILayout.Button("Create Path From Character", GUILayout.Height(28))) { serializedObject.ApplyModifiedProperties(); CreatePath(); return; }
             }
             else if (GUILayout.Button("Edit Path")) { Selection.activeGameObject = f.path.gameObject; return; }
+            var assignedPath = serializedObject.FindProperty("path").objectReferenceValue as WalkPath;
+            if (assignedPath != null)
+            {
+                var pathObject = new SerializedObject(assignedPath);
+                pathObject.Update();
+                EditorGUILayout.PropertyField(pathObject.FindProperty("closed"),
+                    new GUIContent("Close Path", "Connect the last waypoint to the first. Changes the shared path for all followers."));
+                if (pathObject.ApplyModifiedProperties()) { assignedPath.Invalidate(); SceneView.RepaintAll(); }
+            }
             EditorGUILayout.Space(); EditorGUILayout.LabelField("Movement", EditorStyles.boldLabel);
             Field("movement");
             var mode = (MovementMode)serializedObject.FindProperty("movement").enumValueIndex;
             if (mode != MovementMode.Timeline) Field("position");
             if (mode == MovementMode.ConstantSpeed)
             {
-                Field("speed"); Field("speedUnit"); Field("endBehavior"); Field("playOnStart");
+                Field("speed"); Field("speedUnit");
+                var end = serializedObject.FindProperty("endBehavior");
+                EditorGUILayout.PropertyField(end, new GUIContent("At Path End", "Stop, Loop continuously, or Ping Pong between endpoints."));
+                if (assignedPath != null)
+                {
+                    if (end.enumValueIndex != (int)PathEnd.Loop || !assignedPath.closed)
+                    {
+                        if (GUILayout.Button("Enable Continuous Loop"))
+                        {
+                            var pathObject = new SerializedObject(assignedPath);
+                            pathObject.Update();
+                            pathObject.FindProperty("closed").boolValue = true;
+                            pathObject.ApplyModifiedProperties();
+                            assignedPath.Invalidate();
+                            end.enumValueIndex = (int)PathEnd.Loop;
+                            SceneView.RepaintAll();
+                        }
+                    }
+                    if (end.enumValueIndex == (int)PathEnd.Loop)
+                        EditorGUILayout.HelpBox(assignedPath.closed ? "Continuous laps: the character walks back to the first waypoint without teleporting." : "Open path: Loop jumps from the end back to the start. Enable Close Path for continuous laps.", assignedPath.closed ? MessageType.Info : MessageType.Warning);
+                }
+                Field("playOnStart");
                 EditorGUILayout.LabelField("Speed in m/s", f.SpeedMetersPerSecond.ToString("0.00"));
                 if (f.path != null && Mathf.Abs(f.SpeedMetersPerSecond) > 0.001f)
                     EditorGUILayout.LabelField("Full path travel time", (f.path.Length / Mathf.Abs(f.SpeedMetersPerSecond)).ToString("0.00") + " s");

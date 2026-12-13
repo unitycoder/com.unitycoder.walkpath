@@ -17,13 +17,15 @@ namespace UnityCoder.WalkPath
         [Tooltip("Signed speed. Negative values travel backwards.")] public float speed = 5f;
         public SpeedUnit speedUnit = SpeedUnit.KilometersPerHour;
         public PathEnd endBehavior = PathEnd.Stop;
+        [Min(0), Tooltip("Extra complete laps in From To mode. Requires a closed path. Direction follows Start and End Position; equal positions travel forward.")]
+        public int additionalLaps;
         [Tooltip("Progress over the clip duration. X is normalized time, Y is normalized travel.")]
         public AnimationCurve easing = AnimationCurve.Linear(0f, 0f, 1f, 1f);
         public override double duration => 5d;
         public ClipCaps clipCaps => ClipCaps.None;
-        public override Playable CreatePlayable(PlayableGraph graph, GameObject owner) => ScriptPlayable<PlayableBehaviour>.Create(graph);
+        public override Playable CreatePlayable(PlayableGraph graph, GameObject owner) => Playable.Create(graph);
 
-        internal void Evaluate(float length, double localTime, double duration, out float distance, out float direction, out float velocity, out float phase)
+        internal void Evaluate(float length, bool closed, double localTime, double duration, out float distance, out float direction, out float velocity, out float phase)
         {
             float start = Mathf.Clamp01(startPosition) * length;
             float t = Mathf.Clamp((float)localTime, 0f, Mathf.Max(0f, (float)duration));
@@ -47,13 +49,16 @@ namespace UnityCoder.WalkPath
             float seconds = Mathf.Max(0.00001f, (float)duration);
             float u = Mathf.Clamp01(t / seconds);
             float end = Mathf.Clamp01(endPosition) * length;
+            int laps = closed ? Mathf.Max(0, additionalLaps) : 0;
+            if (laps > 0) end += (end < start ? -1f : 1f) * length * laps;
             float progress = Progress(u);
-            distance = Mathf.Lerp(start, end, progress);
+            float rawDistance = Mathf.Lerp(start, end, progress);
+            distance = laps > 0 ? Mathf.Repeat(rawDistance, length) : rawDistance;
             float a = Mathf.Max(0f, u - 0.001f), b = Mathf.Min(1f, u + 0.001f);
             float derivative = (end - start) * (Progress(b) - Progress(a)) / Mathf.Max(0.00001f, (b - a) * seconds);
             direction = Mathf.Abs(derivative) > 0.00001f ? Mathf.Sign(derivative) : (end < start ? -1f : 1f);
             velocity = Mathf.Abs(derivative);
-            phase = Mathf.Abs(distance - start);
+            phase = laps > 0 ? start + Mathf.Abs(rawDistance - start) : Mathf.Abs(distance - start);
         }
         private float Progress(float t) => easing == null || easing.length == 0 ? t : Mathf.Clamp01(easing.Evaluate(t));
     }

@@ -69,9 +69,10 @@ namespace UnityCoder.WalkPath
             }
             double local = Math.Max(0d, Math.Min(selected.duration, time - selected.start));
             bool active = time >= selected.start && time < selected.start + selected.duration;
-            selected.asset.Evaluate(follower.path.Length, local, selected.duration, out float distance, out float direction, out float velocity, out float phase);
+            selected.asset.Evaluate(follower.path.Length, follower.path.closed, local, selected.duration, out float distance, out float direction, out float velocity, out float phase);
             // Use an absolute path-distance gait phase so adjacent clips are easier to join.
-            if (selected.asset.travel != TimelineTravel.ConstantSpeed || selected.asset.endBehavior == PathEnd.Stop) phase = distance;
+            bool multiLap = selected.asset.travel == TimelineTravel.FromTo && follower.path.closed && selected.asset.additionalLaps > 0;
+            if (!multiLap && (selected.asset.travel != TimelineTravel.ConstantSpeed || selected.asset.endBehavior == PathEnd.Stop)) phase = distance;
             if (!active) velocity = 0f;
             follower.EvaluateTimeline(distance, direction, velocity, phase, time);
         }

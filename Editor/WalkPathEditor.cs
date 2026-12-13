@@ -29,7 +29,10 @@ namespace UnityCoder.WalkPath.Editor
             WalkPath path = Path;
             serializedObject.Update();
             EditorGUILayout.PropertyField(serializedObject.FindProperty("shape"));
-            EditorGUILayout.PropertyField(serializedObject.FindProperty("closed"));
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("closed"),
+                new GUIContent("Close Path", "Connect the last waypoint back to the first."));
+            if (serializedObject.FindProperty("closed").boolValue)
+                EditorGUILayout.HelpBox("The last waypoint connects back to the first. Set the follower to Loop for continuous laps.", MessageType.Info);
             if (path.shape == PathShape.Smooth)
             {
                 EditorGUILayout.PropertyField(serializedObject.FindProperty("cornerSmoothness"));
@@ -58,7 +61,9 @@ namespace UnityCoder.WalkPath.Editor
                     if (GUILayout.Button("Insert After"))
                     {
                         int index = selected + 1;
-                        Vector3 p = index < path.PointCount ? Vector3.Lerp(path.GetPoint(selected), path.GetPoint(index), 0.5f) : path.GetPoint(selected) + path.transform.forward * 2f;
+                        Vector3 p = index < path.PointCount ? Vector3.Lerp(path.GetPoint(selected), path.GetPoint(index), 0.5f)
+                            : path.closed && path.PointCount > 1 ? Vector3.Lerp(path.GetPoint(selected), path.GetPoint(0), 0.5f)
+                            : path.GetPoint(selected) + path.transform.forward * 2f;
                         Change("Insert waypoint", () => { path.InsertPoint(index, p); selected = index; });
                     }
             }
@@ -88,6 +93,7 @@ namespace UnityCoder.WalkPath.Editor
                 }
             }
             if (!path.IsValid) EditorGUILayout.HelpBox("Place at least two distinct waypoints to make a usable path.", MessageType.Warning);
+            else if (path.closed && path.PointCount < 3) EditorGUILayout.HelpBox("Use at least three waypoints for a circuit without a U-turn.", MessageType.Info);
         }
 
         private void OnSceneGUI()
