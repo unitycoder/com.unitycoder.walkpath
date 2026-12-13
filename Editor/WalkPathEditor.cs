@@ -40,12 +40,23 @@ namespace UnityCoder.WalkPath.Editor
             }
             EditorGUILayout.PropertyField(serializedObject.FindProperty("showWhenUnselected"));
             EditorGUILayout.PropertyField(serializedObject.FindProperty("pathColor"));
-            if (serializedObject.ApplyModifiedProperties()) { path.Invalidate(); SceneView.RepaintAll(); }
+            if (serializedObject.ApplyModifiedProperties()) { path.Invalidate(); WalkPathLivePreview.RequestRefresh(); SceneView.RepaintAll(); }
             selected = Mathf.Clamp(selected, -1, path.PointCount - 1);
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Path Editing", EditorStyles.boldLabel);
             EditorGUILayout.LabelField("Length", path.Length.ToString("0.00") + " m");
             EditorGUILayout.LabelField("Waypoints", path.PointCount.ToString());
+            var preview = WalkPathLivePreview.Active;
+            if (preview != null && preview.path == path)
+            {
+                EditorGUILayout.LabelField("Live Preview", preview.name);
+                using (var followerObject = new SerializedObject(preview))
+                {
+                    EditorGUILayout.PropertyField(followerObject.FindProperty("position"));
+                    if (followerObject.ApplyModifiedProperties()) WalkPathLivePreview.RequestRefresh();
+                }
+                if (GUILayout.Button("Stop Live Preview")) WalkPathLivePreview.Stop();
+            }
             bool next = GUILayout.Toggle(placing, placing ? "Finish placing points (Esc)" : "Place Points in Scene", "Button", GUILayout.Height(30));
             if (placing != next) { placing = next; SceneView.RepaintAll(); if (placing && SceneView.lastActiveSceneView != null) SceneView.lastActiveSceneView.Focus(); }
             useSurface = EditorGUILayout.Toggle("Place on colliders", useSurface);
@@ -161,7 +172,7 @@ namespace UnityCoder.WalkPath.Editor
         private void Change(string label, System.Action action)
         {
             Undo.RecordObject(Path, label);
-            action(); Path.Invalidate(); EditorUtility.SetDirty(Path);
+            action(); Path.Invalidate(); WalkPathLivePreview.RequestRefresh(); EditorUtility.SetDirty(Path);
             PrefabUtility.RecordPrefabInstancePropertyModifications(Path);
             Repaint(); SceneView.RepaintAll();
         }

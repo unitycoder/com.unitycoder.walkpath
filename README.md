@@ -14,6 +14,7 @@ No Cinemachine, Unity Splines or NavMesh required.
 - Open and closed paths with distance-based movement.
 - Constant speed in m/s, km/h or mph.
 - Normalized path position from 0 to 1.
+- Live Edit Mode position, grounding and locomotion preview while editing waypoints.
 - Stop, Loop and Ping Pong end behavior.
 - Ground snapping, optional slope alignment and automatic movement rotation.
 - Automatic idle, walk and run animations with speed-dependent playback.
@@ -91,6 +92,16 @@ Speed is distance-based rather than dependent on waypoint spacing. Negative spee
 In the follower inspector, choose Constant Speed and click **Enable Continuous Loop**. This enables **Close Path** on the assigned path and selects **Loop** under **At Path End**. The closing segment is included in the path length; there is no need to duplicate the first waypoint. Use at least three waypoints for a circuit.
 
 You can also configure these settings independently. Loop on an open path jumps back to the start; Close Path with Stop travels one circuit and stops. A shared path's Close Path setting affects all its followers.
+
+### Live Preview in Edit Mode
+
+1. Select the follower, choose Constant Speed or Normalized Position, and enable **Live Preview** below the Position slider.
+2. Drag Position to scrub along the path. Grounding and orientation are applied using the same pose calculation as runtime.
+3. Enable **Preview Animation** to sample locomotion by distance. Choose Animation Clips mode and assign a non-legacy, in-place walk clip to a character or animal with an Animator. A run clip is selected at higher configured speeds; an idle clip can be shown at zero constant speed. Animator Controller state machines are not evaluated by this preview.
+4. Click Edit Path. The preview remains active while editing waypoints, and the path Inspector provides a Position slider and Stop Live Preview button.
+5. Turn Live Preview off to restore the original pose, or click **Snap Character to Position** in the follower Inspector to commit the position and rotation with Undo. The normalized Position value remains editable and is saved normally.
+
+Only one follower can be previewed at a time. The preview stops when entering Play Mode, saving or closing a scene, or recompiling scripts. You can also stop it via **Tools > Walk Path > Stop Live Preview**. Stop Timeline/Animation window preview before using Live Preview. For Timeline-driven followers, use Timeline's own preview instead. Live Preview is a scrubbed pose, not automatic walking playback; locomotion sampling selects a single clip rather than the runtime blend.
 
 ## Timeline Integration
 
@@ -228,4 +239,4 @@ Additional path API: `InsertPoint`, `SetPoint`, `RemovePoint`, `ReversePoints`, 
 - The movement root is positioned directly; avoid competing physics or movement scripts.
 - Speed is calculated along the authored 3D path, not the final ground-projected surface.
 - Timeline clip overlap blending, clip-in and time scaling are not supported.
-- Unity compilation, player builds and Timeline preview behavior have not been independently verified in the authoring environment.
+- Unity compilation, player builds, and Timeline and Live Preview behavior have not been independently verified in the authoring environment.

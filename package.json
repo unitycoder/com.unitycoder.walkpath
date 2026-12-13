@@ -1,6 +1,6 @@
 {
   "name": "com.unitycoder.walkpath",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "displayName": "Walk Path",
   "description": "Click-to-place paths for animated characters, animals and cinematic movement.",
   "unity": "6000.0",

@@ -27,12 +27,36 @@ namespace UnityCoder.WalkPath.Editor
                 pathObject.Update();
                 EditorGUILayout.PropertyField(pathObject.FindProperty("closed"),
                     new GUIContent("Close Path", "Connect the last waypoint to the first. Changes the shared path for all followers."));
-                if (pathObject.ApplyModifiedProperties()) { assignedPath.Invalidate(); SceneView.RepaintAll(); }
+                if (pathObject.ApplyModifiedProperties()) { assignedPath.Invalidate(); WalkPathLivePreview.RequestRefresh(); SceneView.RepaintAll(); }
             }
             EditorGUILayout.Space(); EditorGUILayout.LabelField("Movement", EditorStyles.boldLabel);
             Field("movement");
             var mode = (MovementMode)serializedObject.FindProperty("movement").enumValueIndex;
-            if (mode != MovementMode.Timeline) Field("position");
+            if (mode != MovementMode.Timeline)
+            {
+                Field("position");
+                if (!EditorApplication.isPlayingOrWillChangePlaymode)
+                {
+                    bool active = WalkPathLivePreview.IsActive(f);
+                    using (new EditorGUI.DisabledScope(!active && !WalkPathLivePreview.CanStart(f)))
+                    {
+                        bool next = EditorGUILayout.Toggle(new GUIContent("Live Preview", "Preview position, grounding and animation without entering Play mode."), active);
+                        if (next != active)
+                        {
+                            serializedObject.ApplyModifiedProperties();
+                            if (next) WalkPathLivePreview.Start(f); else WalkPathLivePreview.Stop();
+                            serializedObject.Update();
+                        }
+                    }
+                    if (WalkPathLivePreview.IsActive(f))
+                    {
+                        WalkPathLivePreview.PreviewAnimation = EditorGUILayout.Toggle("Preview Animation", WalkPathLivePreview.PreviewAnimation);
+                        EditorGUILayout.HelpBox("Drag Position or edit the path. Disable Live Preview to restore the original pose. Animation Clips mode is required for animated preview.", MessageType.Info);
+                    }
+                    else if (AnimationMode.InAnimationMode() && WalkPathLivePreview.Active == null)
+                        EditorGUILayout.HelpBox("Stop Timeline or Animation window preview before starting Live Preview.", MessageType.Info);
+                }
+            }
             if (mode == MovementMode.ConstantSpeed)
             {
                 Field("speed"); Field("speedUnit");
@@ -49,6 +73,7 @@ namespace UnityCoder.WalkPath.Editor
                             pathObject.FindProperty("closed").boolValue = true;
                             pathObject.ApplyModifiedProperties();
                             assignedPath.Invalidate();
+                            WalkPathLivePreview.RequestRefresh();
                             end.enumValueIndex = (int)PathEnd.Loop;
                             SceneView.RepaintAll();
                         }
@@ -100,11 +125,14 @@ namespace UnityCoder.WalkPath.Editor
                     if (clip == null || clip.legacy) EditorGUILayout.HelpBox("A non-legacy walk clip is required in this mode.", MessageType.Warning);
                 }
             }
-            serializedObject.ApplyModifiedProperties();
+            if (serializedObject.ApplyModifiedProperties() && WalkPathLivePreview.IsActive(f)) WalkPathLivePreview.RequestRefresh();
             if (f.path != null && f.path.IsValid && !Application.isPlaying && mode != MovementMode.Timeline)
             {
+                using (new EditorGUI.DisabledScope(AnimationMode.InAnimationMode() && WalkPathLivePreview.Active == null))
                 if (GUILayout.Button("Snap Character to Position"))
                 {
+                    if (WalkPathLivePreview.Active != null) WalkPathLivePreview.Stop();
+                    if (AnimationMode.InAnimationMode()) return;
                     Undo.RecordObject(f.transform, "Snap to walk path"); f.PreviewPosition();
                     PrefabUtility.RecordPrefabInstancePropertyModifications(f.transform); SceneView.RepaintAll();
                 }

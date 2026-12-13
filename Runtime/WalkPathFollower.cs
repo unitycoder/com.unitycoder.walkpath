@@ -143,21 +143,32 @@ namespace UnityCoder.WalkPath
         public void PreviewPosition()
         {
             if (path == null || !path.IsValid || path.transform.IsChildOf(transform)) return;
-            if (stayGrounded) Physics.SyncTransforms();
-            ApplyPose(position * path.Length, 1f, 0f, 0f, 0f, false, 0f);
+            if (TryGetPreviewPose(out Vector3 point, out Quaternion rotation))
+                transform.SetPositionAndRotation(point, rotation);
         }
 
-        private void ApplyPose(float distance, float direction, float metersPerSecond, float phaseDistance, float time, bool animate, float dt)
+        // Shared by runtime, Timeline and the editor's non-destructive live preview.
+        public bool TryGetPreviewPose(out Vector3 point, out Quaternion rotation)
         {
-            CurrentSpeed = metersPerSecond;
-            Vector3 point = path.EvaluateDistance(distance);
+            point = transform.position;
+            rotation = transform.rotation;
+            if (path == null || !path.IsValid || path.transform.IsChildOf(transform)) return false;
+            if (stayGrounded && !Application.isPlaying) Physics.SyncTransforms();
+            float direction = movement == MovementMode.ConstantSpeed && SpeedMetersPerSecond < 0f ? -1f : 1f;
+            EvaluatePose(Mathf.Clamp01(position) * path.Length, direction, out point, out rotation);
+            return true;
+        }
+
+        private void EvaluatePose(float distance, float direction, out Vector3 point, out Quaternion rotation)
+        {
+            point = path.EvaluateDistance(distance);
             Vector3 normal = Vector3.up;
             if (stayGrounded && TryGround(point, out RaycastHit hit))
             {
                 point.y = hit.point.y + groundOffset;
                 if (alignToGround) normal = hit.normal;
             }
-            Quaternion rotation = transform.rotation;
+            rotation = transform.rotation;
             if (faceMovement)
             {
                 Vector3 tangent = path.EvaluateTangent(distance, directionLookAhead) * (direction < 0f ? -1f : 1f);
@@ -166,6 +177,12 @@ namespace UnityCoder.WalkPath
                 if (tangent.sqrMagnitude > 1e-8f && Vector3.Cross(tangent, normal).sqrMagnitude > 1e-8f)
                     rotation = Quaternion.LookRotation(tangent, normal) * Quaternion.Euler(rotationOffset);
             }
+        }
+
+        private void ApplyPose(float distance, float direction, float metersPerSecond, float phaseDistance, float time, bool animate, float dt)
+        {
+            CurrentSpeed = metersPerSecond;
+            EvaluatePose(distance, direction, out Vector3 point, out Quaternion rotation);
             // Sample animation first; the path owns the movement root, not root motion.
             if (animate) UpdateAnimation(metersPerSecond, phaseDistance, time, dt);
             transform.SetPositionAndRotation(point, rotation);
